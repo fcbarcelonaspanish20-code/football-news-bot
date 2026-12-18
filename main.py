@@ -1,27 +1,69 @@
 
 import os
 import requests
+import feedparser
+import xml.etree.ElementTree as ET
 
-TOKEN = os.getenv("RUBIKA_TOKEN")
-CHAT_ID = os.getenv("RUBIKA_CHAT_ID")
+TOKEN = os.environ["RUBIKA_TOKEN"]
+CHAT_ID = os.environ["RUBIKA_CHAT_ID"]
 
-if not TOKEN or not CHAT_ID:
-    raise ValueError("توکن یا شناسه کانال تنظیم نشده است.")
+SOURCES = [
+    "site:varzesh3.com فوتبال",
+    "site:footballi.net فوتبال",
+    "site:tarafdari.com فوتبال"
+]
 
-url = f"https://botapi.rubika.ir/v3/{TOKEN}/sendMessage"
+def send_message(text):
+    url = f"https://botapi.rubika.ir/v3/{TOKEN}/sendMessage"
+    response = requests.post(
+        url,
+        json={"chat_id": CHAT_ID, "text": text},
+        timeout=20
+    )
+    response.raise_for_status()
+    result = response.json()
 
-data = {
-    "chat_id": CHAT_ID,
-    "text": "⚽ ربات اخبار فوتبال با موفقیت راه‌اندازی شد!"
-}
+    if result.get("status") != "OK":
+        raise RuntimeError(result)
 
-response = requests.post(url, json=data, timeout=20)
-result = response.json()
+def get_news(query):
+    url = "https://news.google.com/rss/search"
+    response = requests.get(
+        url,
+        params={
+            "q": query,
+            "hl": "fa",
+            "gl": "IR",
+            "ceid": "IR:fa"
+        },
+        timeout=20
+    )
+    response.raise_for_status()
+    return feedparser.parse(response.content).entries
 
-print(result)
+def main():
+    seen = set()
 
-if result.get("status") == "OK":
-    print("پیام با موفقیت ارسال شد.")
-else:
-    print("خطا در ارسال پیام:", result)
+    for query in SOURCES:
+        for item in get_news(query)[:5]:
+            link = item.get("link", "")
+            title = item.get("title", "")
+
+            if not link or not title or link in seen:
+                continue
+
+            seen.add(link)
+
+            message = (
+                f"⚽ اخبار فوتبال\n\n"
+                f"📰 {title}\n\n"
+                f"🔗 {link}\n"
+                f"🌍 منبع: اخبار فوتبال"
+            )
+
+            send_message(message)
+
+if __name__ == "__main__":
+    main()
+    
   
