@@ -3,16 +3,12 @@ name: Football News Bot
 
 on:
   workflow_dispatch:
-name: Football News Bot
-
-on:
-  workflow_dispatch:
   schedule:
     - cron: '*/30 * * * *'
+
 jobs:
   run-bot:
     runs-on: ubuntu-latest
-
     steps:
       - name: Get repository
         uses: actions/checkout@v4
@@ -27,4 +23,5 @@ jobs:
 
       - name: Run football bot
         run: python main.py
+        
         
