@@ -3,7 +3,12 @@ name: Football News Bot
 
 on:
   workflow_dispatch:
+name: Football News Bot
 
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/30 * * * *'
 jobs:
   run-bot:
     runs-on: ubuntu-latest
